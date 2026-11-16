@@ -8,4 +8,6 @@
   <content contentuid="h3d861ee5gfb13g405ag87a0g281d15d66bd7" version="1">Uses your best &lt;LSTag Tooltip="SpellCastingAbilityModifier"&gt; Spellcasting Ability&lt;/LSTag&gt; for &lt;LSTag Tooltip="AttackRoll"&gt;Attack Rolls&lt;/LSTag&gt;.</content>
   <content contentuid="h74b3edccgff4ag49d2gbea5gc73bdb9968c4" version="1">Mage Armor: Disabled by armor</content>
   <content contentuid="h7a8b84e9gb5c9g4298g87dfgdb5c8804bbb8" version="1">You are not currently benefiting from Mage Armor. You will benefit from it again upon removing your armor.</content>
+  <content contentuid="h2a1eaa16g8fa7g494dg86adge7502f87151b" version="1">While this aura lasts, you can cast &lt;LSTag Type="Spell" Tooltip="Target_AuraOfVitality_Activate"&gt;Restore Vitality&lt;/LSTag&gt; to heal yourself or nearby allies inside the aura once per turn as a free action.</content>
+  <content contentuid="h015a12d5ge138g4c22g9849g5b256c5107b2" version="1">Heal yourself or a nearby ally inside your Warden of Vitality aura.</content>
 </contentList>
