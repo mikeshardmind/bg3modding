@@ -1,0 +1,22 @@
+Version 1
+SubGoalCombiner SGC_AND
+
+INITSECTION
+
+KBSECTION
+
+IF
+Closed(_Container)
+AND
+IsContainer((ITEM)_Container, 1)
+AND
+IsMovable((ITEM)_Container, 1)
+AND
+IsTagged(_Container, (TAG)ILLY_SEARCHED_9d9dcb6a-5986-4e9c-aa9d-9720d754455a, 0)
+THEN
+Open((ITEM)_Container);
+SetTag(_Container, (TAG)ILLY_SEARCHED_9d9dcb6a-5986-4e9c-aa9d-9720d754455a);
+
+EXITSECTION
+
+ENDEXITSECTION
