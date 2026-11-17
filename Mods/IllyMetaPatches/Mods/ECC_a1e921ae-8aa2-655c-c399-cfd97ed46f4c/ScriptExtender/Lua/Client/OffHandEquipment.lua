@@ -1,3 +1,4 @@
+---@diagnostic disable: undefined-global
 require("Common")
 
 local k_MainHandWeaponResourceUUIDs = {
