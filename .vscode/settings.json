@@ -7,9 +7,7 @@
         "Osi",
         "Ext"
     ],
-    "Lua.diagnostics.disable": ["duplicate-doc-field"],
-    "Lua.workspace.ignoreDir": [
-        ".vscode",
-        "IllyMetaPatches/Mods/ManyMoreMonsters/**"
+    "Lua.diagnostics.disable": [
+        "duplicate-doc-field"
     ]
 }
