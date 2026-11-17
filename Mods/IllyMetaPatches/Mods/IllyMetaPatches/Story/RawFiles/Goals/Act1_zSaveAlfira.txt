@@ -1,0 +1,19 @@
+Version 1
+SubGoalCombiner SGC_AND
+
+INITSECTION
+
+KBSECTION
+
+PROC
+PROC_CampNight_PreSelection_Hook()
+AND
+DB_GlobalFlag((FLAG)NIGHT_DarkUrge_MurderOfAlfira_b0e97b06-b2f8-4376-829f-23d4b4bcf78d)
+THEN
+DB_ORI_DarkUrge_AlfiraMurderVictim((CHARACTER)S_DEN_Bard_Backup_8ef4c8ea-317d-4539-aa5b-c5e899cf0f31);
+NOT DB_ORI_DarkUrge_AlfiraMurderVictim((CHARACTER)S_DEN_Bard_4a405fba-3000-4c63-97e5-a8001ebb883c);
+
+EXITSECTION
+
+ENDEXITSECTION
+ParentTargetEdge "Act1"
