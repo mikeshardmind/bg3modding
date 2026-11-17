@@ -4,6 +4,46 @@
   <region id="LevelMapValues">
     <node id="root">
       <children>
+      <node id="LevelMapSeries">
+          <attribute id="Level1" type="LSString" value="1d4"/>
+          <attribute id="Level5" type="LSString" value="2d4"/>
+          <attribute id="Level11" type="LSString" value="3d4"/>
+          <attribute id="Level17" type="LSString" value="4d4"/>
+          <attribute id="Name" type="FixedString" value="YASRM_D4Cantrip"/>
+          <attribute id="UUID" type="guid" value="1648ed3d-0e14-4356-959c-a2fb13295e47"/>
+        </node>
+        <node id="LevelMapSeries">
+          <attribute id="Level1" type="LSString" value="1d6"/>
+          <attribute id="Level5" type="LSString" value="2d6"/>
+          <attribute id="Level11" type="LSString" value="3d6"/>
+          <attribute id="Level17" type="LSString" value="4d6"/>
+          <attribute id="Name" type="FixedString" value="YASRM_D6Cantrip"/>
+          <attribute id="UUID" type="guid" value="093e2103-ea86-4e68-a256-a9f451c7256c"/>
+        </node>
+        <node id="LevelMapSeries">
+          <attribute id="Level1" type="LSString" value="1d8"/>
+          <attribute id="Level5" type="LSString" value="2d8"/>
+          <attribute id="Level11" type="LSString" value="3d8"/>
+          <attribute id="Level17" type="LSString" value="4d8"/>
+          <attribute id="Name" type="FixedString" value="YASRM_D8Cantrip"/>
+          <attribute id="UUID" type="guid" value="2fe1497e-4619-4e29-8942-24436ef1eb40"/>
+        </node>
+        <node id="LevelMapSeries">
+          <attribute id="Level1" type="LSString" value="1d10"/>
+          <attribute id="Level5" type="LSString" value="2d10"/>
+          <attribute id="Level11" type="LSString" value="3d10"/>
+          <attribute id="Level17" type="LSString" value="4d10"/>
+          <attribute id="Name" type="FixedString" value="YASRM_D10Cantrip"/>
+          <attribute id="UUID" type="guid" value="428599c2-b3ee-4f8a-9f17-3163f6dceeb5"/>
+        </node>
+        <node id="LevelMapSeries">
+          <attribute id="Level1" type="LSString" value="1d12"/>
+          <attribute id="Level5" type="LSString" value="2d12"/>
+          <attribute id="Level11" type="LSString" value="3d12"/>
+          <attribute id="Level17" type="LSString" value="4d12"/>
+          <attribute id="Name" type="FixedString" value="YASRM_D12Cantrip"/>
+          <attribute id="UUID" type="guid" value="2b2172c6-5b00-4dc2-9d70-9a5b42b0f260"/>
+        </node>
         <node id="LevelMapSeries">
           <attribute id="Level1" type="LSString" value="1d8"/>
           <attribute id="Level5" type="LSString" value="1d10"/>
