@@ -58,7 +58,7 @@ function ModRulesIterator(config)
                                 end
                             else
                                 local fmt = missing_rule_messages["missing_mod_provided"]
-                                Ext.Utils.PrintWarning(fmt:format(uuid, rule))
+                                Ext.Log.PrintWarning(fmt:format(uuid, rule))
                             end
                         end
                     end
@@ -87,10 +87,10 @@ local function GetActiveRules(config)
         ---@type string?, string?
         local namespace, localname = namespaced_name:match("^([%w]+)%.([%w]+)$")
         if not namespace then
-            Ext.Utils.PrintError(missing_rule_messages["invalid_rule_name"]:format(namespaced_name))
+            Ext.Log.PrintError(missing_rule_messages["invalid_rule_name"]:format(namespaced_name))
         else
             if not valid_namespaces[namespace] then
-                Ext.Utils.PrintWarning(missing_rule_messages["namespace"]:format(namespaced_name, namespace))
+                Ext.Log.PrintWarning(missing_rule_messages["namespace"]:format(namespaced_name, namespace))
             else
                 local namespaced_rules = loaded_cache[namespace]
 
@@ -110,7 +110,7 @@ local function GetActiveRules(config)
                     if trimmed_g then
                         table.insert(working_table, trimmed_g)
                     else
-                        Ext.Utils.PrintWarning(missing_rule_messages["name"]:format(localname, namespace))
+                        Ext.Log.PrintWarning(missing_rule_messages["name"]:format(localname, namespace))
                     end
                 end
             end

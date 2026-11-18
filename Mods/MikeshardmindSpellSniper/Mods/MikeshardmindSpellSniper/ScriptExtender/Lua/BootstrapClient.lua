@@ -35,6 +35,7 @@ local string_values = {
 ---@return config|nil
 local function LoadConfig()
     local file = Ext.IO.LoadFile(filename)
+    ---@type any
     local ret = file and Ext.Json.Parse(file) or {}
 
     local needs_rewrite = false
@@ -47,14 +48,14 @@ local function LoadConfig()
             needs_rewrite = true
         elseif type(ret[key]) ~= expected_type then
             if expected_type == "string" then
-                Ext.Utils.PrintWarning(invalid_config_messages[key])
+                Ext.Log.PrintWarning(invalid_config_messages[key])
             else
-                Ext.Utils.PrintWarning(invalid_config_messages[expected_type]:format(key))
+                Ext.Log.PrintWarning(invalid_config_messages[expected_type]:format(key))
             end
             return nil
         elseif expected_type == "string" then
             if not string_values[key][ret[key]] then
-                Ext.Utils.PrintWarning(invalid_config_messages[key])
+                Ext.Log.PrintWarning(invalid_config_messages[key])
                 return nil
             end
         end

@@ -15,24 +15,29 @@ local invalid_config_messages = {
     '[AMSE] Invalid entry for key "%s" (expected: true or false) in config file'
 }
 
----@return AMSEConfig
+---@return AMSEConfig?
 local function LoadConfig()
     local filename = "AMSEConfig.json"
     local file = Ext.IO.LoadFile(filename)
-        local ret = file and Ext.Json.Parse(file) or {}
-
+    local loaded = file and Ext.Json.Parse(file) or {}
+    ---@type any
+    local ret = {}
     local needs_rewrite = false
+
 
     for key, default in pairs(default_config) do
         local expected_type = type(default)
 
-        if type(ret[key]) == "nil" then
+        local value = loaded[key]
+
+        if type(value) == "nil" then
             ret[key] = default
             needs_rewrite = true
-        elseif type(ret[key]) ~= expected_type then
-            Ext.Utils.PrintWarning(invalid_config_messages[expected_type]:format(key))
-            ret.enabled = false
-            return ret
+        elseif type(value) ~= expected_type then
+            Ext.Log.PrintWarning(invalid_config_messages[expected_type]:format(key))
+            return nil
+        else
+            ret[key] = value
         end
     end
 
@@ -123,7 +128,7 @@ local function get_spell_with_validation(name, list_guid)
 
     if type(name) ~= "string" or #name < 1 then
         if has_warned_broken_list[list_guid] == nil then
-            Ext.Utils.PrintWarning(broken_warn_formats.InvalidSpellName:format(list_guid))
+            Ext.Log.PrintWarning(broken_warn_formats.InvalidSpellName:format(list_guid))
             has_warned_broken_list[list_guid] = true
         end
         return nil
@@ -133,9 +138,10 @@ local function get_spell_with_validation(name, list_guid)
         return nil
     end
 
-    local spell = Ext.Stats.Get(name)
+    ---@type any
+    local spell = Ext.Stats.GetCachedSpell(name)
     if spell == nil then
-        Ext.Utils.PrintWarning(broken_warn_formats.MissingSpell:format(list_guid, name))
+        Ext.Log.PrintWarning(broken_warn_formats.MissingSpell:format(list_guid, name))
         has_warned_broken[name] = true
         return nil
     end
@@ -143,21 +149,21 @@ local function get_spell_with_validation(name, list_guid)
     local ok, modlistype = pcall(function() return spell.ModifierList end)
 
     if not ok or type(modlistype) ~= "string" or modlistype ~= "SpellData" then
-        Ext.Utils.PrintWarning(broken_warn_formats.NotSpell:format(list_guid, name))
+        Ext.Log.PrintWarning(broken_warn_formats.NotSpell:format(list_guid, name))
         has_warned_broken[name] = true
         return nil
     end
 
     local ok, container_id = pcall(function() return spell.SpellContainerID end)
     if not ok or type(container_id) ~= "string" then
-        Ext.Utils.PrintWarning(broken_warn_formats.InvalidSpellContainerID:format(name))
+        Ext.Log.PrintWarning(broken_warn_formats.InvalidSpellContainerID:format(name))
         has_warned_broken[name] = true
         return nil
     end
 
     local ok, spell_level = pcall(function() return spell.Level end)
     if not ok or type(spell_level) ~= "number" then
-        Ext.Utils.PrintWarning(broken_warn_formats.InvalidSpellLevel:format(name))
+        Ext.Log.PrintWarning(broken_warn_formats.InvalidSpellLevel:format(name))
         has_warned_broken[name] = true
         return nil
     end
@@ -197,9 +203,10 @@ local function get_spell_skip_pcalls(name, list_guid)
         return nil
     end
 
+    ---@type any
     local spell = Ext.Stats.Get(name)
     if spell == nil then
-        Ext.Utils.PrintWarning(broken_warn_formats.MissingSpell:format(list_guid, name))
+        Ext.Log.PrintWarning(broken_warn_formats.MissingSpell:format(list_guid, name))
         has_warned_broken[name] = true
         return nil
     end
@@ -207,14 +214,14 @@ local function get_spell_skip_pcalls(name, list_guid)
     local modlisttype = spell.ModifierList
 
     if not (modlisttype and modlisttype == "SpellData") then
-        Ext.Utils.PrintWarning(broken_warn_formats.NotSpell:format(list_guid, name))
+        Ext.Log.PrintWarning(broken_warn_formats.NotSpell:format(list_guid, name))
         has_warned_broken[name] = true
         return nil
     end
 
     local spell_level = spell.Level
     if type(spell_level) ~= "number" then
-        Ext.Utils.PrintWarning(broken_warn_formats.InvalidSpellLevel:format(name))
+        Ext.Log.PrintWarning(broken_warn_formats.InvalidSpellLevel:format(name))
         has_warned_broken[name] = true
         return nil
     end
@@ -464,7 +471,10 @@ local function GetAllValidSecrets(config)
 end
 
 function ModifyLists()
+
     local config = LoadConfig()
+    if not config then return end
+
     local has_secrets = MagicalSecretsProgressions()
     local all_secret_spells = GetAllValidSecrets(config)
     local to_subtract = never_include_as_secrets

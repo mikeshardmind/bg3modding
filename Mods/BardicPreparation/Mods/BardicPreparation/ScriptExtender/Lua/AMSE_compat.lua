@@ -18,6 +18,7 @@ local defaultConfig = {
 ---@return config
 local function LoadConfig(filename)
     local file = Ext.IO.LoadFile(filename)
+    ---@type any
     local ret = file and Ext.Json.Parse(file) or {}
 
     for key, default in pairs(defaultConfig) do

@@ -132,7 +132,7 @@ local function ParseRules(text, prefix)
             if #line_cache > 0 then
                 local rg = StructureGroup(line_cache)
                 if groups[rg.name] then
-                    Ext.Utils.PrintWarning(duplicated_entry_msg:format(prefix, rg.name))
+                    Ext.Log.PrintWarning(duplicated_entry_msg:format(prefix, rg.name))
                 end
                 groups[rg.name] = rg
                 line_cache = {}
@@ -144,7 +144,7 @@ local function ParseRules(text, prefix)
     if #line_cache > 0 then
         local rg = StructureGroup(line_cache)
         if groups[rg.name] then
-            Ext.Utils.PrintWarning(duplicated_entry_msg:format(prefix, rg.name))
+            Ext.Log.PrintWarning(duplicated_entry_msg:format(prefix, rg.name))
         end
         groups[rg.name] = rg
     end
@@ -162,8 +162,8 @@ local function load_rules_file(filename, prefix)
 
     local ok, result = pcall(ParseRules, text, prefix)
     if not ok then
-        Ext.Utils.PrintWarning(("[SpellListFramework] Invalid rules file %s"):format(filename))
-        Ext.Utils.PrintError(result)
+        Ext.Log.PrintWarning(("[SpellListFramework] Invalid rules file %s"):format(filename))
+        Ext.Log.PrintError(result)
     else
         return result
     end

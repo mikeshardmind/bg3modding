@@ -235,7 +235,7 @@ local function parse_mod_provided_settings(uuid)
                 ret[k] = v
             else
                 local msg = warn_mod_config_format:format(uuid, mod_key_errors[k])
-                Ext.Utils.PrintWarning(msg)
+                Ext.Log.PrintWarning(msg)
                 return nil
             end
         end
@@ -263,21 +263,20 @@ function GetEnabledModRules(user_config)
     if all then
         for _, uuid in pairs(Ext.Mod.GetLoadOrder()) do
             local filename = GetModProvidedConfigPath(uuid)
-            local config = Ext.IO.LoadFile(filename)
+            local config = filename and Ext.IO.LoadFile(filename)
             if config and config ~= "" then
                 collected[uuid] = parse_mod_provided_settings(config)
             end
         end
     else
         for _, uuid in ipairs(user_config.use_mod_provided_settings) do
-            local mod = Ext.GetMod(uuid)
-            if mod then
-                local filename = GetModProvidedConfigPath(uuid)
-                local config = Ext.IO.LoadFile(filename)
-                if config and config ~= "" then
-                    collected[uuid] = parse_mod_provided_settings(config)
-                end
+            local mod = Ext.Mod.GetMod(uuid)
+            local filename = mod and GetModProvidedConfigPath(uuid)
+            local config = filename and Ext.IO.LoadFile(filename)
+            if config and config ~= "" then
+                collected[uuid] = parse_mod_provided_settings(config)
             end
+
         end
     end
 

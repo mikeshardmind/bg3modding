@@ -31,6 +31,7 @@ local RitualSelectorBase = {
 ---@param always_prepared boolean
 ---@return SelectorType
 local function new_selector(always_prepared)
+    ---@type any
     local ret = {}
     for k, v in pairs(always_prepared and RitualSelectorBase or SelectorBase) do
         ret[k] = v
@@ -61,6 +62,7 @@ local invalid_config_messages = {
 ---@return config
 local function LoadConfig(filename)
     local file = Ext.IO.LoadFile(filename)
+    ---@type any
     local ret = file and Ext.Json.Parse(file) or {}
 
     local needs_rewrite = false
@@ -72,7 +74,7 @@ local function LoadConfig(filename)
             ret[key] = default
             needs_rewrite = true
         elseif type(ret[key]) ~= expected_type then
-            Ext.Utils.PrintWarning(invalid_config_messages[expected_type]:format(key))
+            Ext.Log.PrintWarning(invalid_config_messages[expected_type]:format(key))
             ret.enabled = false
             return ret
         end
@@ -115,7 +117,7 @@ local function get_spell_with_validation(name, list_guid, debug)
 
     if type(name) ~= "string" or #name < 1 then
         if debug and has_warned_broken_list[list_guid] == nil then
-            Ext.Utils.PrintWarning(broken_warn_formats.InvalidSpellName:format(list_guid))
+            Ext.Log.PrintWarning(broken_warn_formats.InvalidSpellName:format(list_guid))
             has_warned_broken_list[list_guid] = true
         end
         return nil
@@ -125,9 +127,10 @@ local function get_spell_with_validation(name, list_guid, debug)
         return nil
     end
 
+    ---@type any
     local spell = Ext.Stats.Get(name)
     if spell == nil then
-        Ext.Utils.PrintWarning(broken_warn_formats.MissingSpell:format(list_guid, name))
+        Ext.Log.PrintWarning(broken_warn_formats.MissingSpell:format(list_guid, name))
         has_warned_broken[name] = true
         return nil
     end
@@ -135,28 +138,28 @@ local function get_spell_with_validation(name, list_guid, debug)
     local ok, modlistype = pcall(function() return spell.ModifierList end)
 
     if not ok or type(modlistype) ~= "string" or modlistype ~= "SpellData" then
-        Ext.Utils.PrintWarning(broken_warn_formats.NotSpell:format(list_guid, name))
+        Ext.Log.PrintWarning(broken_warn_formats.NotSpell:format(list_guid, name))
         has_warned_broken[name] = true
         return nil
     end
 
     local ok, container_id = pcall(function() return spell.SpellContainerID end)
     if not ok or type(container_id) ~= "string" then
-        Ext.Utils.PrintWarning(broken_warn_formats.InvalidSpellContainerID:format(name))
+        Ext.Log.PrintWarning(broken_warn_formats.InvalidSpellContainerID:format(name))
         has_warned_broken[name] = true
         return nil
     end
 
     local ok, spell_level = pcall(function() return spell.Level end)
     if not ok or type(spell_level) ~= "number" then
-        Ext.Utils.PrintWarning(broken_warn_formats.InvalidSpellLevel:format(name))
+        Ext.Log.PrintWarning(broken_warn_formats.InvalidSpellLevel:format(name))
         has_warned_broken[name] = true
         return nil
     end
 
     local ok, ritual_costs = pcall(function() return spell.RitualCosts end)
     if not ok or type(ritual_costs) ~= "string" then
-        Ext.Utils.PrintWarning(broken_warn_formats.InvalidRitualCosts:format(name))
+        Ext.Log.PrintWarning(broken_warn_formats.InvalidRitualCosts:format(name))
         has_warned_broken[name] = true
     end
 
