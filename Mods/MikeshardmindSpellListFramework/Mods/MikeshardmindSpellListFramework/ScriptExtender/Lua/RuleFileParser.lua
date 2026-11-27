@@ -90,7 +90,7 @@ local function StructureGroup(lines)
                     local scopes = ret.scopes[kind] or {}
                     for _, e in pairs(entries) do
                         if e == "*" then ret.wildcards[kind] = true end
-                        scopes[kind][e] = true
+                        scopes[e] = true
                     end
                     ret.scopes[kind] = scopes
                 end
