@@ -9,6 +9,7 @@ local missing_rule_messages = {
     ["namespace"] = "[SpellListFramework]%s references rule namespace %s not declared in config.",
     ["name"] = "[SpellListFramework]Rule named %s not declared in namespace %s",
     ["missing_mod_provided"] = "[SpellListFramework] missing requested mod provided rule from modid %s named %s",
+    ["inactive_rule"] = "[SpellListFramework]Rule named %s from namespace %s is currently inactive due to too few spells",
 }
 
 ---@param g RuleGroup?
@@ -67,7 +68,10 @@ function ModRulesIterator(config)
         end
     )
     return function()
-        local _, group = coroutine.resume(co)
+        local ok, group = coroutine.resume(co)
+        if not ok then
+            error(group)
+        end
         return group
     end
 end
@@ -106,11 +110,15 @@ local function GetActiveRules(config)
                 if namespaced_rules then
                     ---@type RuleGroup
                     local g = namespaced_rules[localname]
-                    local trimmed_g = TrimRuleGroup(g)
-                    if trimmed_g then
-                        table.insert(working_table, trimmed_g)
-                    else
+                    if not g then
                         Ext.Log.PrintWarning(missing_rule_messages["name"]:format(localname, namespace))
+                    else
+                        local trimmed_g = TrimRuleGroup(g)
+                        if trimmed_g then
+                            table.insert(working_table, trimmed_g)
+                        else
+                            Ext.Log.Print(missing_rule_messages["inactive_rule"]:format(localname, namespace))
+                        end
                     end
                 end
             end
