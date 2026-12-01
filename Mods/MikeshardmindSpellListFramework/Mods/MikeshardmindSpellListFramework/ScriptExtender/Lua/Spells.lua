@@ -27,8 +27,14 @@ end
 function CheckSpellExists(name)
     local ret = spell_exists_cache[name]
     if ret ~= nil then return ret end
+    --- norb's ide helper shows Ext.Stats.Get as returning a FixedString[]
+    --- should look into that later, but it's not effectively correct for this
+    ---@type any
     local spell = Ext.Stats.Get(name)
-    if spell then
+    --- checking the modifier list is needed because it's possible for spell data
+    --- to have been overwritten with a different type of stats entry by other mods
+    --- If this happens, the spell data effectively no longer exists
+    if spell and spell.ModifierList and spell.ModifierList == "SpellData" then
         generate_sort_key_for_spell(name, spell)
         spell_exists_cache[name] = true
         return true

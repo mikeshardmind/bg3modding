@@ -33,7 +33,7 @@ function StaticDataIterator(kind)
         end
     )
     return function()
-        local ok, uuid, data = coroutine.resume(co)
+        local _, uuid, data = coroutine.resume(co)
         return uuid, data
     end
 end
@@ -71,7 +71,7 @@ function StatsIterator(kind)
         end
     )
     return function()
-        local ok, name, stats = coroutine.resume(co)
+        local _, name, stats = coroutine.resume(co)
         return name, stats
     end
 end
@@ -191,7 +191,17 @@ function Filter(predicate, prod)
         end
     )
     return function()
-        local _, value = coroutine.resume(co)
+        --- A Filter func using a pure predicate shouldn't need this,
+        --- but one of the predicate functions used is technically fallible due
+        --- to bad spell data entries.
+        --- As I have not gotten enough user info to track *exactly* how this
+        --- could occur, and it is reliant on data provided by other mods to
+        --- the game as stats entries, we need to be propogate the error should
+        --- one occur here.
+        local ok, value = coroutine.resume(co)
+        if not ok then
+            error(value)
+        end
         return value
     end
 end
