@@ -1,9 +1,12 @@
 new entry "Target_MageArmor"
 type "SpellData"
-data "SpellType" "Target"
+data "SpellType" "Shout"
 using "Target_MageArmor"
 data "RitualCosts" "ActionPoint:1"
-data "TargetConditions" "Self() and not Enemy() and not WearingArmor()"
+data "SpellProperties" "IF(not WearingArmor()):ApplyStatus(MAGE_ARMOR,100,-1);IF(WearingArmor()):ApplyStatus(MAGE_ARMOR_DISABLED_BY_EQUIP, 100, -1)"
+data "TargetConditions" "Self()"
+data "CycleConditions" ""
+data "TargetRadius" ""
 
 
 new entry "MAGE_ARMOR"
