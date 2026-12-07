@@ -50,14 +50,33 @@ local function LoadConfig()
 end
 
 
--- Handles that vanilla there are 3 shield spells
--- We keep the wizard one rather than sorc or warlock
--- because of interactions with potential multiclassing
--- and the base game shield interrupts for sorcerer and warlock
--- both don't interact correctly with arcane ward.
+--- Rationale for exclusions:
+--- -------------------------------------------------------------
+--- (shield)
+--- -------------------------------------------------------------
+--- There are 3 shield spells in vanilla
+--- We keep the wizard one rather than sorc or warlock
+--- because of interactions with potential multiclassing
+--- and the base game shield interrupts for sorcerer and warlock
+--- both don't interact correctly with arcane ward.
+--- -------------------------------------------------------------
+--- (Arcane Eye)
+--- -------------------------------------------------------------
+--- The Vanilla spell is an abandoned remnant. It is broken
+--- The corresponding spell scroll stat name is LOOT_SCROLL_ArcaneEye_DONOTUSE
+--- 5eSpells reuses the same stat name (Target_ArcaneEye)
+--- This results in class/subclass mods that try to do soft compatability
+--- in a way that "works with the toolkit" pulling the base implementation
+--- that should never be used.
+--- I could try and detect if 5eSpells is loaded, but that's *also* not
+--- enough to go on here, any other number of mods could be doing the same,
+--- and I don't want to special case fixes for any and every mod doing something
+--- wrong here, regardless of popularity.
+--- If your mod does and you have an issue with it, prefix your stat entries.
 local never_include_as_secrets = {
     ["Shout_Shield_Sorcerer"] = true,
     ["Shout_Shield_Warlock"] = true,
+    ["Target_ArcaneEye"] = true,
 }
 
 ---@param s string
