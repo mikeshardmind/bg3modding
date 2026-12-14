@@ -46,23 +46,15 @@ function ModRulesIterator(config)
     local active = GetEnabledModRules(config)
     local co = coroutine.create(
         function()
-            for uuid, rules in pairs(active) do
+            for _, rules in pairs(active) do
                 if #rules > 0 then
-                    local rulegroups = LoadModRulesFromFile(uuid)
-                    if rulegroups then
-                        for rule in ListIter(rules) do
-                            local rulegroup = rulegroups[rule]
-                            if rulegroup then
-                                local trimmed_g = TrimRuleGroup(rulegroup)
-                                if trimmed_g then
-                                    coroutine.yield(trimmed_g)
-                                end
-                            else
-                                local fmt = missing_rule_messages["missing_mod_provided"]
-                                Ext.Log.PrintWarning(fmt:format(uuid, rule))
-                            end
+                    for rule in ListIter(rules) do
+                        local trimmed_g = TrimRuleGroup(rule)
+                        if trimmed_g then
+                            coroutine.yield(trimmed_g)
                         end
                     end
+
                 end
             end
         end
@@ -125,11 +117,9 @@ local function GetActiveRules(config)
         end
     end
 
-    -- disabled until ready for public documentation
-
-    -- for rule in ModRulesIterator(config) do
-    --     table.insert(working_table, rule)
-    -- end
+    for rule in ModRulesIterator(config) do
+        table.insert(working_table, rule)
+    end
 
     return working_table
 end
@@ -389,6 +379,9 @@ function ModifyLists()
     end
 
     local active_rules = GetActiveRules(config)
+    --- We don't early exist with no active rules, as the framework
+    --- also fixes some issues with prepared casters and missing spells
+    --- included on spell lists in the proccess.
     local sc_groups, wildcards = grouped_by_scope_id(active_rules)
     local spell_lists_by_class, passives_by_class = GetListsAndPassives()
 
@@ -486,9 +479,6 @@ function ModifyLists()
             end
         end
 
-        --- do this unconditionally, it includes a bugfix
-        --- related to not having enough spells to select
-        --- when "missing" spells even when we didnt cause it.
         sl.Spells = ApplyRuleGroupsToLists(sl.Spells, groups)
 
         if config.dump_lists then

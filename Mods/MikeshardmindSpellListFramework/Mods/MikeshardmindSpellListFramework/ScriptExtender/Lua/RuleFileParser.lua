@@ -24,6 +24,14 @@ local IsSpellFilter = {
     ["has_none"] = true,
 }
 
+--- because of compatability, we won't error on
+--- anything used and unrecognized anyhow, this is effectively
+--- for me to keep track of things with special meaning
+--- to not re-use them.
+SpecialNames = {
+    ["note"] = true,  --- explicitly reserved for inline comments/notes
+}
+
 ---@type table<ScopeName, boolean>
 IsScope = {
     ["spell_list"] = true,
@@ -153,14 +161,12 @@ local function ParseRules(text, prefix)
 end
 
 
----@param filename string
+---@param data string
 ---@param prefix string
+---@param filename string
 ---@return table<string, RuleGroup>?
-local function load_rules_file(filename, prefix)
-    local text = Ext.IO.LoadFile(filename)
-    if not text then return end
-
-    local ok, result = pcall(ParseRules, text, prefix)
+local function load_rules(data, prefix, filename)
+    local ok, result = pcall(ParseRules, data, prefix)
     if not ok then
         Ext.Log.PrintWarning(("[SpellListFramework] Invalid rules file %s"):format(filename))
         Ext.Log.PrintError(result)
@@ -173,13 +179,16 @@ end
 ---@return table<string, RuleGroup>?
 function LoadUserRulesFromFile(namespace)
     local filename = GetUserRuleFilePath(namespace)
-    return load_rules_file(filename, "User rule namespace " .. namespace)
+    local data = Ext.IO.LoadFile(filename)
+    return data and load_rules(data, "User rule namespace " .. namespace, filename)
 end
 
 ---@param uuid string
 ---@return table<string, RuleGroup>?
-function LoadModRulesFromFile(uuid)
+function LoadModRules(uuid)
     local filename = GetModProvidedRuleFilePath(uuid)
     if not filename then return end
-    return load_rules_file(filename, "Mod provided rules: " .. uuid)
+
+    local data = Ext.IO.LoadFile(filename, "data")
+    return data and load_rules(filename, "Mod provided rules: " .. uuid, filename)
 end

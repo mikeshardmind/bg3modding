@@ -159,23 +159,6 @@ function GetUserRuleFilePath(rule_file_name)
     return ("%s/user_rules/%s.txt"):format(mod_dir, rule_file_name)
 end
 
----@param mod_id string
----@return string?
-function GetModProvidedRuleFilePath(mod_id)
-    local mod = Ext.Mod.GetMod(mod_id)
-    if not mod then return nil end
-    local mod_dir = mod.Info.Directory
-    return ("%s/SpellListFrameworkRules.txt"):format(mod_dir)
-end
-
----@param mod_id string
----@return string?
-function GetModProvidedConfigPath(mod_id)
-    local mod = Ext.Mod.GetMod(mod_id)
-    if not mod then return nil end
-    local mod_dir = mod.Info.Directory
-    return ("%s/SpellListFramework.json"):format(mod_dir)
-end
 
 local example_text = [[
 [rulegroup]
@@ -216,13 +199,7 @@ Mod provided settings cannot be applied
 ---@param uuid string
 ---@return SLFrameworkModConfig?
 local function parse_mod_provided_settings(uuid)
-    local filename = GetModProvidedConfigPath(uuid)
-    if not filename then return end
-
-    local file = Ext.IO.LoadFile(filename)
-    if not file or file == "" then return end
-
-    local loaded = file and Ext.Json.Parse(file)
+    local loaded = LoadModRules(uuid)
     if not loaded then return end
 
     ---@type SLFrameworkModConfig
@@ -245,11 +222,27 @@ local function parse_mod_provided_settings(uuid)
     return ret
 end
 
+---@param mod_id string
+---@return string?
+function GetModProvidedRuleFilePath(mod_id)
+    local mod = Ext.Mod.GetMod(mod_id)
+    return mod and ("Mods/%s/ScriptExtender/SpellListFramework.rules"):format(mod.Info.Directory)
+end
+
+---@param mod_id string
+---@return SLFrameworkModConfig?
+function GetModProvidedConfig(mod_id)
+    local mod = Ext.Mod.GetMod(mod_id)
+    local filename = mod and ("Mods/%s/ScriptExtender/SpellListFramework.json"):format(mod.Info.Directory)
+    local loaded = filename and Ext.IO.LoadFile(filename, "data")
+    return loaded and parse_mod_provided_settings(loaded)
+end
+
 
 ---@param user_config SLFrameworkUserConfig
----@return table<string, string[]>
+---@return table<string, RuleGroup[]>
 function GetEnabledModRules(user_config)
-    ---@type table<string, string[]>
+    ---@type table<string, RuleGroup[]>
     local ret = {}
 
     local all = false
@@ -258,59 +251,44 @@ function GetEnabledModRules(user_config)
     end
 
     ---@type table<string, SLFrameworkModConfig>
-    local collected = {}
+    local collected_configs = {}
+    ---@type table<string, table<string, RuleGroup>>
+    local collected_rules = {}
 
-    if all then
-        for _, uuid in pairs(Ext.Mod.GetLoadOrder()) do
-            local filename = GetModProvidedConfigPath(uuid)
-            local config = filename and Ext.IO.LoadFile(filename)
-            if config and config ~= "" then
-                collected[uuid] = parse_mod_provided_settings(config)
-            end
-        end
-    else
-        for _, uuid in ipairs(user_config.use_mod_provided_settings) do
-            local mod = Ext.Mod.GetMod(uuid)
-            local filename = mod and GetModProvidedConfigPath(uuid)
-            local config = filename and Ext.IO.LoadFile(filename)
-            if config and config ~= "" then
-                collected[uuid] = parse_mod_provided_settings(config)
-            end
+    local iter = ListIter(all and Ext.Mod.GetLoadOrder() or user_config.use_mod_provided_settings)
 
+    for uuid in iter do
+        collected_configs[uuid] = GetModProvidedConfig(uuid)
+        collected_rules[uuid] = LoadModRules(uuid)
+    end
+
+    for rule in ListIter(user_config.inactive_mod_provided_rules) do
+        local uuid, rulename = rule:match(uuid_dotsep_match)
+        if uuid and collected_rules[uuid] then
+            collected_rules[uuid][rulename] = nil
         end
     end
 
-    local disabled = {}
-    for _, rule in ipairs(user_config.inactive_mod_provided_rules) do
+    ---@type table<string, table<string, boolean>>
+    local enabled_by_mod_uuid = {}
+
+    for rule in ListIter(user_config.active_mod_provided_rules) do
         local uuid, rulename = rule:match(uuid_dotsep_match)
         if uuid and rulename then
-            local rd = disabled[uuid] or {}
-            rd[rulename] = true
-            disabled[uuid] = rd
+            enabled_by_mod_uuid[uuid][rulename] = true
         end
     end
 
-    local seen = {}
+    for uuid, settings in pairs(collected_configs) do
+        for rulename in ListIter(settings.default_enabled_rules) do
+            enabled_by_mod_uuid[uuid][rulename] = true
+        end
+    end
 
-    for uuid, settings in pairs(collected) do
+    for uuid, enabled_set in pairs(enabled_by_mod_uuid) do
         ret[uuid] = {}
-        seen[uuid] = {}
-        for _, rule in ipairs(settings.default_enabled_rules) do
-            if not (disabled[uuid] and disabled[uuid][rule]) then
-                table.insert(ret[uuid], rule)
-                seen[uuid][rule] = true
-            end
-        end
-    end
-
-    for _, rule in ipairs(user_config.active_mod_provided_rules) do
-        local uuid, rulename = rule:match(uuid_dotsep_match)
-        if uuid and rulename then
-            if not (uuid[seen] and uuid[seen][rulename]) then
-                local rd = ret[uuid] or {}
-                table.insert(rd, rulename)
-                ret[uuid] = rd
-            end
+        for rulegroup in SetIter(enabled_set) do
+            table.insert(ret[uuid], rulegroup)
         end
     end
 
