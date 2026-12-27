@@ -252,6 +252,6 @@ end
 ---@return table<T, true>
 function SetFromListValues(list)
     local ret = {}
-    for value in ListIter(list) do ret[value] = true end
+    for _, value in ipairs(list) do ret[value] = true end
     return ret
 end

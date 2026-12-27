@@ -38,7 +38,7 @@ end
 ---@param rgs RuleGroup[]
 function UserRuleGroupsToFile(namespace, rgs)
     local data = {}
-    for rg in ListIter(rgs) do
+    for _, rg in ipairs(rgs) do
         table.insert(data, RuleGroupToString(rg))
     end
 
