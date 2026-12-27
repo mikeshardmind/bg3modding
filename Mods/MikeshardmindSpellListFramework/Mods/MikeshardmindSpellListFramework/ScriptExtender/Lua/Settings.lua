@@ -255,14 +255,14 @@ function GetEnabledModRules(user_config)
     ---@type table<string, table<string, RuleGroup>>
     local collected_rules = {}
 
-    local iter = ListIter(all and Ext.Mod.GetLoadOrder() or user_config.use_mod_provided_settings)
+    local mods = all and Ext.Mod.GetLoadOrder() or user_config.use_mod_provided_settings
 
-    for uuid in iter do
+    for _, uuid in ipairs(mods) do
         collected_configs[uuid] = GetModProvidedConfig(uuid)
         collected_rules[uuid] = LoadModRules(uuid)
     end
 
-    for rule in ListIter(user_config.inactive_mod_provided_rules) do
+    for _, rule in pairs(user_config.inactive_mod_provided_rules) do
         local uuid, rulename = rule:match(uuid_dotsep_match)
         if uuid and collected_rules[uuid] then
             collected_rules[uuid][rulename] = nil
@@ -272,7 +272,7 @@ function GetEnabledModRules(user_config)
     ---@type table<string, table<string, boolean>>
     local enabled_by_mod_uuid = {}
 
-    for rule in ListIter(user_config.active_mod_provided_rules) do
+    for _, rule in ipairs(user_config.active_mod_provided_rules) do
         local uuid, rulename = rule:match(uuid_dotsep_match)
         if uuid and rulename then
             enabled_by_mod_uuid[uuid][rulename] = true
@@ -280,14 +280,14 @@ function GetEnabledModRules(user_config)
     end
 
     for uuid, settings in pairs(collected_configs) do
-        for rulename in ListIter(settings.default_enabled_rules) do
+        for _, rulename in ipairs(settings.default_enabled_rules) do
             enabled_by_mod_uuid[uuid][rulename] = true
         end
     end
 
     for uuid, enabled_set in pairs(enabled_by_mod_uuid) do
         ret[uuid] = {}
-        for rulegroup in SetIter(enabled_set) do
+        for rulegroup, _ in pairs(enabled_set) do
             table.insert(ret[uuid], rulegroup)
         end
     end

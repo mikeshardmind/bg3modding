@@ -21,12 +21,18 @@ local function TrimRuleGroup(g)
     ---@type Rule[]
     local rule_working_list = {}
 
-    for rule in ListIter(g.rules) do
+    for _, rule in ipairs(g.rules) do
         ---@type string[]
         local spell_working_list = {}
 
-        for spell_name in Filter(CheckSpellExists, Unique(ListIter(rule.spells))) do
-            table.insert(spell_working_list, spell_name)
+        local seen = {}
+        for _, spell_name in ipairs(rule.spells) do
+            if seen[spell_name] == nil then
+                seen[spell_name] = true
+                if CheckSpellExists(spell_name) then
+                    table.insert(spell_working_list, spell_name)
+                end
+            end
         end
         if ArrayRulesMinimum[rule.kind] <= #spell_working_list then
             rule.spells = spell_working_list
@@ -48,7 +54,7 @@ function ModRulesIterator(config)
         function()
             for _, rules in pairs(active) do
                 if #rules > 0 then
-                    for rule in ListIter(rules) do
+                    for _, rule in ipairs(rules) do
                         local trimmed_g = TrimRuleGroup(rule)
                         if trimmed_g then
                             coroutine.yield(trimmed_g)
@@ -78,7 +84,7 @@ local function GetActiveRules(config)
     ---@type table<string, boolean>
     local valid_namespaces = SetFromListValues(config.user_rule_namespaces)
 
-    for namespaced_name in ListIter(config.active_user_rules) do
+    for _, namespaced_name in ipairs(config.active_user_rules) do
         namespaced_name = Trim(namespaced_name)
         ---@type string?, string?
         local namespace, localname = namespaced_name:match("^([%w]+)%.([%w]+)$")
@@ -130,8 +136,10 @@ local function GetValidSpellTable(spell_list)
     ---@type table<string, boolean>
     local working_table = {}
 
-    for spell in Filter(CheckSpellExists, Unique(ListIter(spell_list))) do
-        working_table[spell] = true
+    for _, spell in pairs(spell_list) do
+        if CheckSpellExists(spell) then
+            working_table[spell] = true
+        end
     end
 
     return working_table
@@ -147,18 +155,18 @@ local function GetFilter(spell_table)
     local function check_filter(rg)
         local failed_filter = false
         if #rg.spell_filters > 0 then
-            for filter in ListIter(rg.spell_filters) do
+            for _, filter in ipairs(rg.spell_filters) do
                 if filter.kind == "has_all" then
-                    for spell in ListIter(filter.spells) do
+                    for _, spell in ipairs(filter.spells) do
                         if not spell_table[spell] then failed_filter = true end
                     end
                 elseif filter.kind == "has_any" then
                     failed_filter = true
-                    for spell in ListIter(filter.spells) do
+                    for _, spell in ipairs(filter.spells) do
                         if spell_table[spell] then failed_filter = false end
                     end
                 elseif filter.kind == "has_none" then
-                    for spell in ListIter(filter.spells) do
+                    for _, spell in ipairs(filter.spells) do
                         if spell_table[spell] then failed_filter = true end
                     end
                 else
@@ -199,37 +207,43 @@ function ApplyRuleGroupsToPassiveBoosts(passive_data, groups)
     end
 
     local spell_table = GetValidSpellTable(seen_spells)
+    local filter_func = GetFilter(spell_table)
 
-
-    for rg in Filter(GetFilter(spell_table), ListIter(groups)) do
-        for rule in ListIter(rg.rules) do
-            if rule.kind == "prefer" then
-                local seen_any = false
-                for spell in ListIter(rule.spells) do
-                    if spell_table[spell] then
-                        if not seen_any then
-                            unlock[rule.spells[1]] = PlainReplace(unlock[spell], spell, rule.spells[1])
-                            seen_any = true
+    for _, rg in ipairs(groups) do
+        if filter_func(rg) then
+            for _, rule in ipairs(rg.rules) do
+                if rule.kind == "prefer" then
+                    local seen_any = false
+                    for _, spell in ipairs(rule.spells) do
+                        if spell_table[spell] then
+                            if not seen_any then
+                                unlock[rule.spells[1]] = PlainReplace(unlock[spell], spell, rule.spells[1])
+                                seen_any = true
+                            end
+                            spell_table[spell] = nil
                         end
+                    end
+                    if seen_any then spell_table[rule.spells[1]] = true end
+                end
+            end
+        end
+    end
+
+    filter_func = GetFilter(spell_table)
+
+    for _, rg in ipairs(groups) do
+        if filter_func(rg) then
+            for _, rule in ipairs(rg.rules) do
+                if rule.kind == "remove" then
+                    for _, spell in ipairs(rule.spells) do
                         spell_table[spell] = nil
                     end
                 end
-                if seen_any then spell_table[rule.spells[1]] = true end
             end
         end
     end
 
-    for rg in Filter(GetFilter(spell_table), ListIter(groups)) do
-        for rule in ListIter(rg.rules) do
-            if rule.kind == "remove" then
-                for spell in ListIter(rule.spells) do
-                    spell_table[spell] = nil
-                end
-            end
-        end
-    end
-
-    for spell in SetIter(spell_table) do
+    for spell, _ in pairs(spell_table) do
         if unlock[spell] then
             table.insert(pass_through, unlock[spell])
         end
@@ -246,40 +260,49 @@ local function ApplyRuleGroupsToLists(spell_list, groups)
 
     --- rules are prioritized by type for predictable behavior
     local to_add = {}
-    for rg in Filter(GetFilter(spell_table), ListIter(groups)) do
-        for rule in ListIter(rg.rules) do
-            if rule.kind == "add" then
-                for _, spell in pairs(rule.spells) do
-                    to_add[spell] = true
+    local filter_func = GetFilter(spell_table)
+    for _, rg in pairs(groups) do
+        if filter_func(rg) then
+            for _, rule in ipairs(rg.rules) do
+                if rule.kind == "add" then
+                    for _, spell in pairs(rule.spells) do
+                        to_add[spell] = true
+                    end
                 end
             end
         end
     end
 
-    for spell in SetIter(to_add) do
+    for spell, _ in pairs(to_add) do
         spell_table[spell] = true
     end
 
-    for rg in Filter(GetFilter(spell_table), ListIter(groups)) do
-        for rule in ListIter(rg.rules) do
-            if rule.kind == "prefer" then
-                local seen_any = false
-                for spell in ListIter(rule.spells) do
-                    if spell_table[spell] then
-                        seen_any = true
-                        spell_table[spell] = nil
+    filter_func = GetFilter(spell_table)
+    for _, rg in ipairs(groups) do
+        if filter_func(rg) then
+            for _, rule in ipairs(rg.rules) do
+                if rule.kind == "prefer" then
+                    local seen_any = false
+                    for _, spell in ipairs(rule.spells) do
+                        if spell_table[spell] then
+                            seen_any = true
+                            spell_table[spell] = nil
+                        end
                     end
+                    if seen_any then spell_table[rule.spells[1]] = true end
                 end
-                if seen_any then spell_table[rule.spells[1]] = true end
             end
         end
     end
 
-    for rg in Filter(GetFilter(spell_table), ListIter(groups)) do
-        for _, rule in pairs(rg.rules) do
-            if rule.kind == "remove" then
-                for _, spell in pairs(rule.spells) do
-                    spell_table[spell] = nil
+    filter_func = GetFilter(spell_table)
+    for _, rg in ipairs(groups) do
+        if filter_func(rg) then
+            for _, rule in pairs(rg.rules) do
+                if rule.kind == "remove" then
+                    for _, spell in pairs(rule.spells) do
+                        spell_table[spell] = nil
+                    end
                 end
             end
         end
@@ -287,7 +310,7 @@ local function ApplyRuleGroupsToLists(spell_list, groups)
 
     ---@type string[]
     local ret = {}
-    for spell in SetIter(spell_table) do table.insert(ret, spell) end
+    for spell, _ in pairs(spell_table) do table.insert(ret, spell) end
     table.sort(ret, SpellSortFunc)
     return ret
 end
@@ -354,12 +377,12 @@ local function grouped_by_scope_id(rules)
     ---@type WCG
     local wildcards = { class = {}, passive = {}, spell_list = {} }
 
-    for rg in ListIter(rules) do
-        for scope_name in SetIter(IsScope) do
+    for _, rg in ipairs(rules) do
+        for scope_name, _ in pairs(IsScope) do
             if rg.wildcards[scope_name] then
                 table.insert(wildcards[scope_name], rg)
             else
-                for uuid in SetIter(rg.scopes[scope_name]) do
+                for uuid, _ in pairs(rg.scopes[scope_name]) do
                     local t = grouped[scope_name][uuid] or {}
                     table.insert(t, rg)
                     grouped[scope_name][uuid] = t
@@ -400,45 +423,51 @@ function ModifyLists()
     if config.dump_lists then
         for class_uuid, spell_lists in pairs(spell_lists_by_class) do
             dump_lists_by_class[class_uuid] = {}
-            for sl_uuid in SetIter(spell_lists) do
+            for sl_uuid, _ in pairs(spell_lists) do
                 table.insert(dump_lists_by_class[class_uuid], sl_uuid)
             end
         end
 
         local mod_cache = {}
-        for name, stats in StatsIterator("SpellData") do
 
-            local mod_name = mod_cache[stats.OriginalModId]
-            if mod_name == nil then
-                local modobj = Ext.Mod.GetMod(stats.OriginalModId)
-                mod_name = modobj and modobj.Info.Name or "???"
-                mod_cache[stats.OriginalModId] = mod_name
+        for _, name in pairs(Ext.Stats.GetStats("SpellData")) do
+            ---@type ExtStats_SpellData
+            ---@diagnostic disable-next-line: assign-type-mismatch
+            local stats = Ext.Stats.Get(name)
+            if stats then
+
+                local mod_name = mod_cache[stats.OriginalModId]
+                if mod_name == nil then
+                    local modobj = Ext.Mod.GetMod(stats.OriginalModId)
+                    mod_name = modobj and modobj.Info.Name or "???"
+                    mod_cache[stats.OriginalModId] = mod_name
+                end
+
+                dump_spells_mods[name] = {
+                    ["Level"] = stats.Level,
+                    ["OriginalModId"] = stats.OriginalModId,
+                    ["OriginalModName"] = mod_name,
+                    ["DisplayName"] = Ext.Loca.GetTranslatedString(stats.DisplayName) or ""
+                }
+
             end
-
-            dump_spells_mods[name] = {
-                ["Level"] = stats.Level,
-                ["OriginalModId"] = stats.OriginalModId,
-                ["OriginalModName"] = mod_name,
-                ["DisplayName"] = Ext.Loca.GetTranslatedString(stats.DisplayName) or ""
-            }
-
         end
     end
 
     --- avoid modifying repeating alterations
     --- use class data to augment spell list and passive rules
 
-    for rg in ListIter(wildcards.class) do
-        for spell_lists in ListIter(spell_lists_by_class) do
-            for sl_uuid in SetIter(spell_lists) do
+    for _, rg in ipairs(wildcards.class) do
+        for _, spell_lists in ipairs(spell_lists_by_class) do
+            for sl_uuid, _ in pairs(spell_lists) do
                 local groups = sc_groups.spell_list[sl_uuid] or {}
                 table.insert(groups, rg)
                 sc_groups.spell_list[sl_uuid] = groups
             end
         end
 
-        for passives in ListIter(passives_by_class) do
-            for passive in SetIter(passives) do
+        for _, passives in ipairs(passives_by_class) do
+            for passive, _ in pairs(passives) do
                 local groups = sc_groups.passive[passive] or {}
                 table.insert(groups, rg)
                 sc_groups.passive[passive] = groups
@@ -449,18 +478,18 @@ function ModifyLists()
     for uuid, rules in pairs(sc_groups.class) do
         local spell_lists = spell_lists_by_class[uuid]
         if spell_lists then
-            for sl_uuid in SetIter(spell_lists) do
+            for sl_uuid, _ in pairs(spell_lists) do
                 local groups = sc_groups.spell_list[sl_uuid] or {}
-                for rg in ListIter(rules) do table.insert(groups, rg) end
+                for _, rg in ipairs(rules) do table.insert(groups, rg) end
                 sc_groups.spell_list[sl_uuid] = groups
             end
         end
 
         local passives = passives_by_class[uuid]
         if passives then
-            for passive in SetIter(passives) do
+            for passive, _ in pairs(passives) do
                 local groups = sc_groups.passive[passive] or {}
-                for rg in ListIter(rules) do table.insert(groups, rg) end
+                for _, rg in ipairs(rules) do table.insert(groups, rg) end
                 sc_groups.passive[passive] = groups
             end
         end
@@ -468,7 +497,7 @@ function ModifyLists()
 
     for uuid, sl in StaticDataIterator("SpellList") do
         local groups = sc_groups.spell_list[uuid] or {}
-        for rg in ListIter(wildcards.spell_list) do
+        for _, rg in pairs(wildcards.spell_list) do
             table.insert(groups, rg)
         end
 
@@ -490,13 +519,21 @@ function ModifyLists()
 
     end
 
-    for name, stats in StatsIterator("PassiveData") do
-        local groups = sc_groups.passive[name] or {}
-        for rg in ListIter(wildcards.passive) do
-            table.insert(groups, rg)
+    for _, name in pairs(Ext.Stats.GetStats("PassiveData")) do
+        ---@type ExtStats_PassiveData?
+        ---@diagnostic disable-next-line: assign-type-mismatch
+        local stats = Ext.Stats.Get(name)
+        if stats then
+            local groups = sc_groups.passive[name] or {}
+            for _, rg in pairs(wildcards.passive) do
+                table.insert(groups, rg)
+            end
+
+            if #groups > 0 then
+                ApplyRuleGroupsToPassiveBoosts(stats, groups)
+            end
         end
 
-        if #groups > 0 then ApplyRuleGroupsToPassiveBoosts(stats, groups) end
     end
 
     if config.dump_lists then
